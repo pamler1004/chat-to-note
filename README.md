@@ -12,14 +12,16 @@
 
 ## 📦 安装
 
+手动安装过旧版的用户可先在原安装目录更新，再把目录名从 `chat-to-note` 改为 `mario-chat-to-note`。Codex 里用 `$mario-chat-to-note` 调用。
+
 **Claude Code：**
 ```bash
-git clone https://github.com/pamler1004/chat-to-note.git ~/.claude/skills/chat-to-note
+git clone https://github.com/pamler1004/chat-to-note.git ~/.claude/skills/mario-chat-to-note
 ```
 
 **Codex：**
 ```bash
-git clone https://github.com/pamler1004/chat-to-note.git ~/.codex/skills/chat-to-note
+git clone https://github.com/pamler1004/chat-to-note.git ~/.codex/skills/mario-chat-to-note
 ```
 
 纯文本 skill，依赖 Python 3（仅用于 transcript 解析脚本，标准库无第三方依赖）。clone 完在对话里说「整理这次对话」「把会话存成笔记」即可触发。

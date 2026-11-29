@@ -1,5 +1,5 @@
 ---
-name: chat-to-note
+name: mario-chat-to-note
 description: 把 Claude Code / Codex 的高质量对话整理成结构化知识笔记。依据可核验的会话 ID 或指定路径定位 transcript（抗 compaction，不靠模型回忆），从多轮对话中提炼结论、推理链、决策依据和代码方案，去除寒暄与试错过程，按对话类型选用匹配结构，输出「整理笔记 + 折叠原文」。当用户要求整理或保存对话时使用。
 ---
 
