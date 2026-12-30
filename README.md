@@ -1,14 +1,14 @@
 # Chat to Note · 对话转结构化笔记 Skill
 
-> 把 Claude Code / Codex 的高质量对话整理成结构化知识笔记——读 transcript 抗 compaction、按对话类型选结构、去试错过程、留决策链与推理、底部折叠原文。works in both **Claude Code** and **Codex**。
+> 把 **T3 Code / Claude Code / Codex** 的高质量对话整理成结构化知识笔记——按宿主读取完整对话抗 compaction、按对话类型选结构、去试错过程、留决策链与推理、凭据脱敏防泄露、底部安全折叠原文。
 
 ## ✨ 特性
 
-- 🧠 **读 transcript，不靠回忆**：用可核验的会话 ID 或指定路径定位 transcript（抗 compaction），从 jsonl 提取可读对话
-- 🧩 **按对话类型选结构**：自动判断技术决策 / 知识问答 / 调试排错 / 头脑风暴 / 代码实现五型，匹配不同结构
-- ✂️ **精准删留**：删寒暄 / 格式确认 / 失败尝试 / 工具过程，留结论 / 推理链 / 决策依据 / 代码方案
-- 📎 **折叠原文**：底部折叠保留清洗后对话原文，超 200 轮自动精简并标注 transcript 路径
-- 🔌 **两端通用**：Claude Code 和 Codex 的 transcript 格式都能解析，自动识别当前运行时
+- 🧠 **按宿主取真相，不靠回忆**：T3 Code 多模型线程走 `t3_thread_read`；原生 Claude Code / Codex CLI 走 `extract_transcript.py` 按可核验会话 ID 或显式路径解析 `.jsonl`（绝不按 `mtime` 盲猜）
+- 🧹 **深度去噪与超长会话省 Token**：自动过滤 `thinking`、`tool_use`、Codex 系统注入块与 T3 运行时包装块；超 200 轮支持 `--index` 先看目录再用 `--select` 精准抽样
+- 🔒 **凭据防泄露**：自动扫描高置信 API Key / Token / 私钥并在 `stderr` 告警（永不回显明文），支持 `--redact-secrets` 一键脱敏
+- 📎 **安全折叠原文**：内置 `--callout` 逐行生成合法 Obsidian 折叠块，内部代码块、空行和引用不破坏折叠结构
+- 🧩 **按对话类型选结构**：自动判断技术决策 / 知识问答 / 调试排错 / 头脑风暴 / 代码实现五型，并支持导出到 Obsidian vault 或任意指定目录（如桌面）
 
 ## 📦 安装
 
@@ -24,22 +24,27 @@ git clone https://github.com/pamler1004/chat-to-note.git ~/.claude/skills/mario-
 git clone https://github.com/pamler1004/chat-to-note.git ~/.codex/skills/mario-chat-to-note
 ```
 
-纯文本 skill，依赖 Python 3（仅用于 transcript 解析脚本，标准库无第三方依赖）。clone 完在对话里说「整理这次对话」「把会话存成笔记」即可触发。
+纯文本 skill，依赖 Python 3（仅用于 transcript 解析脚本，标准库无第三方依赖）。clone 完在对话里说「整理这次对话」「把会话存成笔记」「导出到桌面」即可触发。
 
 ## 🎯 用法
 
-在 Claude Code 或 Codex 里结束一次高质量对话后，说「整理这次对话」。它会：
+在 T3 Code、Claude Code 或 Codex 里结束一次高质量对话后，说「整理这次对话」（或指定位置如「导出到桌面」）。它会：
 
-1. 使用可核验的会话 ID 或指定路径定位 transcript；身份不明时不按最近修改时间猜测
-2. Python 脚本解析 jsonl，过滤 thinking / tool_use / reasoning 等过程噪声
-3. 判断对话类型，按匹配结构建立大纲
-4. 按价值点（非时间线）提炼：结论、推理链、决策依据、代码方案
-5. 底部折叠保留清洗后原文（超 200 轮精简）
-6. 归档到 Obsidian vault（目录由 `vault-path.local` 配置，首次使用时询问并记住）
+1. 按宿主提取完整对话（T3 用 `t3_thread_read`，原生 CLI 用 `extract_transcript.py`）
+2. 清洗过程噪声与系统注入块，检查疑似敏感凭据
+3. 判断对话类型，按匹配结构与价值点提炼：结论、推理链、决策依据、代码方案与金句
+4. 底部追加合法折叠原文（超 200 轮自动用 `--index` + `--select` 精简并标注来源）
+5. 写入指定目录，或默认归档到 Obsidian vault（由同目录 `vault-path.local` 配置，首次询问并记住）
 
-### 核心机制：为什么读 transcript
+### 常用脚本参数（原生 CLI）
 
-compaction（上下文压缩）后，模型只剩 summary，原始细节会丢。但 transcript 文件不受 compaction 影响，完整保留所有原始消息。本 skill 以 transcript 文件为真相来源，天然抗 compaction——比「让模型回忆」可靠得多。
+```bash
+# 查看超长对话目录索引
+python3 scripts/extract_transcript.py --path <transcript.jsonl> --index
+
+# 抽取指定轮次，自动脱敏并生成 Obsidian 折叠原文块
+python3 scripts/extract_transcript.py --path <transcript.jsonl> --select 1,5,12-20 --callout --redact-secrets
+```
 
 ### 对话类型自动判断
 
@@ -53,11 +58,15 @@ compaction（上下文压缩）后，模型只剩 summary，原始细节会丢�
 
 高置信（≥70%）直接生成，低置信才一句话请求确认。完成后附「如不合适可让我用 X/Y 型重整」。
 
+## 🧪 测试
+
+```bash
+python3 -B -m unittest discover -s tests -v
+```
+
 ## 🔗 同族 skill
 
 - [zimu-to-note](https://github.com/pamler1004/zimu-to-note)：字幕/逐字稿 → 笔记（单向线性内容，去口播味，按主题重组）
-
-本 skill 是对话场景的对应：去试错过程，按价值点重组，保护问答感与决策链。
 
 ## 📄 License
 
